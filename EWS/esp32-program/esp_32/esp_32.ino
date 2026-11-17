@@ -108,6 +108,7 @@ bool getCurrentDateParts(int &day, int &mon, int &yr, int &hr, int &min);
 // Default Fallback Kredensial WiFi (dapat diganti via NVS/Web Server)
 String wifiSsidDefault     = "TALAS 1";
 String wifiPasswordDefault = "kitahebat";
+String apPasswordDefault   = "ewsconfig2026"; // Kata sandi WPA2 SoftAP darurat
 
 // Konfigurasi Target WebSocket Server (disimpan & dibaca dari NVS Preferences)
 bool   wsUseSsl            = true;
@@ -2840,9 +2841,9 @@ void setup() {
 
     String apSSID = String("EWS-Config-") + ewsId;
     WiFi.mode(WIFI_AP_STA);
-    WiFi.softAP(apSSID.c_str());
+    WiFi.softAP(apSSID.c_str(), apPasswordDefault.c_str());
     apActive = true;
-    Serial.printf("[AP] Access Point AKTIF! SSID: %s | IP: %s\n", apSSID.c_str(), WiFi.softAPIP().toString().c_str());
+    Serial.printf("[AP] Access Point AKTIF! SSID: %s (Pass: %s) | IP: %s\n", apSSID.c_str(), apPasswordDefault.c_str(), WiFi.softAPIP().toString().c_str());
     Serial.println("[AP] Buka browser di http://192.168.4.1 untuk mengatur WiFi SSID/Password.");
 
 #if ENABLE_OLED
@@ -2995,7 +2996,7 @@ void loop() {
           Serial.println("[WIFI] Gagal tersambung walaupun SSID ditemukan. AP dinyalakan kembali.");
           String apSSID = String("EWS-Config-") + ewsId;
           WiFi.mode(WIFI_AP_STA);
-          WiFi.softAP(apSSID.c_str());
+          WiFi.softAP(apSSID.c_str(), apPasswordDefault.c_str());
           apActive = true;
         }
       } else {
@@ -3004,7 +3005,7 @@ void loop() {
           Serial.println("[WIFI] SSID tersimpan tidak ditemukan. AP dinyalakan.");
           String apSSID = String("EWS-Config-") + ewsId;
           WiFi.mode(WIFI_AP_STA);
-          WiFi.softAP(apSSID.c_str());
+          WiFi.softAP(apSSID.c_str(), apPasswordDefault.c_str());
           apActive = true;
         } else {
           Serial.println("[WIFI] SSID tersimpan tidak ditemukan. AP tetap aktif.");

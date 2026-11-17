@@ -97,15 +97,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         </div>
       )}
 
-      {/* Quick Role Fillers */}
+      {/* Quick Role Fillers (Hanya mengisi username untuk keamanan) */}
       <div className="mb-4 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
         <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block px-1 mb-1.5">
-          Pilihan Akses Cepat:
+          Pilihan Username Petugas:
         </span>
         <div className="grid grid-cols-2 gap-1.5 text-xs">
           <button
             type="button"
-            onClick={() => setCredentials('admin_bpbd', 'ews123')}
+            onClick={() => {
+              setUsername('admin_bpbd');
+              setPassword('');
+              setError('');
+            }}
             className={`px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer border ${
               username === 'admin_bpbd'
                 ? 'bg-blue-50 dark:bg-blue-950/80 border-blue-300 dark:border-blue-700 text-blue-900 dark:text-blue-200 font-semibold'
@@ -117,7 +121,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setCredentials('operator_ews01', 'ews123')}
+            onClick={() => {
+              setUsername('operator_ews01');
+              setPassword('');
+              setError('');
+            }}
             className={`px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer border ${
               username === 'operator_ews01'
                 ? 'bg-blue-50 dark:bg-blue-950/80 border-blue-300 dark:border-blue-700 text-blue-900 dark:text-blue-200 font-semibold'

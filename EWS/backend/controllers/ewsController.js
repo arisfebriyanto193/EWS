@@ -119,7 +119,8 @@ function formatEwsNode(node, telegram, telkomsel) {
     telegramConfig: telegram
       ? {
           ewsId: telegram.ews_id,
-          botToken: telegram.bot_token,
+          botToken: telegram.bot_token ? `${telegram.bot_token.slice(0, 6)}••••••••${telegram.bot_token.slice(-4)}` : '',
+          hasBotToken: Boolean(telegram.bot_token),
           chatId: telegram.chat_id,
           channelName: telegram.channel_name,
           enabled: Boolean(telegram.enabled),
@@ -136,6 +137,7 @@ function formatEwsNode(node, telegram, telkomsel) {
       : {
           ewsId: node.id,
           botToken: '',
+          hasBotToken: false,
           chatId: '',
           channelName: 'Belum Dikonfigurasi',
           enabled: false,
@@ -377,9 +379,17 @@ exports.updateTelegramConfig = async (req, res) => {
     } = req.body;
 
     const pool = db.getPool();
-    const cleanBotToken = botToken ? String(botToken).trim() : '';
+    let cleanBotToken = botToken ? String(botToken).trim() : '';
     const cleanChatId = chatId ? String(chatId).trim() : '';
     const cleanChannelName = channelName ? String(channelName).trim() : 'Saluran Telegram EWS';
+
+    // Jika botToken dikirim dalam format masked atau kosong, pertahankan token riil yang ada di database
+    if (cleanBotToken.includes('•') || !cleanBotToken) {
+      const [existing] = await pool.query('SELECT bot_token FROM telegram_configs WHERE ews_id = ?', [id]);
+      if (existing.length > 0 && existing[0].bot_token) {
+        cleanBotToken = existing[0].bot_token;
+      }
+    }
 
     await pool.query(
       `INSERT INTO telegram_configs (
@@ -419,12 +429,14 @@ exports.updateTelegramConfig = async (req, res) => {
       ]
     );
 
-    // Broadcast pembaruan konfigurasi via WebSocket
+    const maskedToken = cleanBotToken ? `${cleanBotToken.slice(0, 6)}••••••••${cleanBotToken.slice(-4)}` : '';
+
+    // Broadcast pembaruan konfigurasi via WebSocket tanpa membocorkan botToken riil
     wsService.publish('ews/telegram/updated', {
       ewsId: id,
       telegramConfig: {
         ewsId: id,
-        botToken: cleanBotToken,
+        botToken: maskedToken,
         chatId: cleanChatId,
         channelName: cleanChannelName,
         enabled: Boolean(enabled),
@@ -445,7 +457,8 @@ exports.updateTelegramConfig = async (req, res) => {
       message: `Konfigurasi Telegram ${id} berhasil disimpan ke database`,
       data: {
         ewsId: id,
-        botToken: cleanBotToken,
+        botToken: maskedToken,
+        hasBotToken: Boolean(cleanBotToken),
         chatId: cleanChatId,
         channelName: cleanChannelName,
       },
@@ -466,11 +479,11 @@ exports.testTelegram = async (req, res) => {
     const [nodes] = await pool.query('SELECT * FROM ews_nodes WHERE id = ?', [id]);
     let ewsData = nodes[0] || { id, name: id, location: 'Stasiun Pantau' };
 
-    // Jika botToken / chatId tidak dikirim dari form, ambil dari DB
-    if (!botToken || !chatId) {
+    // Jika botToken / chatId tidak dikirim dari form atau berbentuk masked, ambil dari DB
+    if (!botToken || !chatId || botToken.includes('•')) {
       const [telegrams] = await pool.query('SELECT * FROM telegram_configs WHERE ews_id = ?', [id]);
       if (telegrams.length > 0) {
-        botToken = botToken || telegrams[0].bot_token;
+        botToken = (botToken && !botToken.includes('•')) ? botToken : telegrams[0].bot_token;
         chatId = chatId || telegrams[0].chat_id;
       }
     }
@@ -1258,8 +1271,28 @@ exports.downloadDeviceStorage = async (req, res) => {
       }
     }
 
-    // Jika alamat IP perangkat tersedia dan valid
-    if (ipAddress && ipAddress !== '0.0.0.0' && ipAddress !== '127.0.0.1') {
+    // Validasi format IPv4 dan proteksi SSRF (cegah akses ke 127.0.0.1, 169.254.x.x cloud metadata)
+    const isValidIpv4 = (ip) => {
+      if (!ip || typeof ip !== 'string') return false;
+      const parts = ip.trim().split('.');
+      if (parts.length !== 4) return false;
+      return parts.every((p) => {
+        const n = parseInt(p, 10);
+        return !isNaN(n) && n >= 0 && n <= 255 && String(n) === p;
+      });
+    };
+
+    const isSafeDeviceIp = (ip) => {
+      if (!isValidIpv4(ip)) return false;
+      const clean = ip.trim();
+      if (clean.startsWith('127.') || clean.startsWith('169.254.') || clean === '0.0.0.0' || clean === '255.255.255.255') {
+        return false;
+      }
+      return true;
+    };
+
+    // Jika alamat IP perangkat tersedia dan lolos validasi keamanan
+    if (ipAddress && isSafeDeviceIp(ipAddress)) {
       const queryParam = source ? `?source=${encodeURIComponent(source)}` : '';
       const espUrl = `http://${ipAddress}/download_telemetry${queryParam}`;
 

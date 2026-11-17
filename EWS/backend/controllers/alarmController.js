@@ -70,7 +70,9 @@ exports.acknowledgeAlarm = async (req, res) => {
     const { note, author } = req.body;
     const pool = db.getPool();
 
-    if (!note || !author) {
+    const operatorName = (req.user && (req.user.fullName || req.user.username)) || author;
+
+    if (!note || !operatorName) {
       return res.status(400).json({ success: false, message: 'Catatan konfirmasi dan nama operator wajib diisi' });
     }
 
@@ -81,7 +83,7 @@ exports.acknowledgeAlarm = async (req, res) => {
         acknowledge_note = ?,
         acknowledged_at = NOW()
       WHERE id = ?`,
-      [author, note, id]
+      [operatorName, note, id]
     );
 
     // Ambil data terbaru untuk broadcast

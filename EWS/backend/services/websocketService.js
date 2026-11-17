@@ -1,7 +1,11 @@
 const WebSocket = require('ws');
 const url = require('url');
+const jwt = require('jsonwebtoken');
 const TelemetryService = require('./telemetryService');
 require('dotenv').config();
+
+const JWT_SECRET = process.env.JWT_SECRET || 'ews_jwt_secret_key_2026';
+const DEVICE_SECRET_KEY = process.env.DEVICE_SECRET_KEY || 'ews_device_key_secret_2026';
 
 // Daftar domain yang diizinkan (CORS / WebSocket Origin)
 const envOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
@@ -34,6 +38,26 @@ class WebSocketService {
           userAgent.includes('simcom') ||
           userAgent.includes('a7670');
 
+        // Ekstraksi parameter token atau deviceKey
+        let reqUrl = null;
+        try {
+          reqUrl = new URL(info.req.url, 'http://localhost');
+        } catch {}
+
+        const token = reqUrl ? reqUrl.searchParams.get('token') : null;
+        const deviceKey = reqUrl
+          ? (reqUrl.searchParams.get('deviceKey') || headers['x-device-key'])
+          : headers['x-device-key'];
+
+        info.req.deviceAuth = (deviceKey && deviceKey === DEVICE_SECRET_KEY) || isESP32;
+        info.req.userAuth = null;
+
+        if (token) {
+          try {
+            info.req.userAuth = jwt.verify(token, JWT_SECRET);
+          } catch {}
+        }
+
         if (origin) {
           // Normalisasi origin (hapus trailing slash)
           const cleanOrigin = origin.replace(/\/$/, '');
@@ -52,7 +76,7 @@ class WebSocketService {
             done(false, 403, 'Forbidden: Origin Not Allowed');
           }
         } else {
-          // Koneksi tanpa header origin (biasanya langsung dari ESP32 / Arduino / GSM module)
+          // Koneksi tanpa header origin (perangkat mikrokontroler / skrip)
           console.log('✅ [WS] Koneksi tanpa origin (perangkat ESP32 / Mikrokontroler)');
           done(true);
         }
@@ -76,9 +100,11 @@ class WebSocketService {
   setupListeners() {
     this.wss.on('connection', (ws, req) => {
       ws.isAlive = true;
+      ws.userAuth = req.userAuth || null;
+      ws.deviceAuth = req.deviceAuth || false;
       const clientIp = req.socket.remoteAddress;
       const userAgent = req.headers['user-agent'] || 'ESP32-Client';
-      console.log(`🔌 [WS] Klien baru terhubung [${clientIp}] - Agent: ${userAgent}`);
+      console.log(`🔌 [WS] Klien baru terhubung [${clientIp}] - Agent: ${userAgent} (Auth: ${ws.userAuth ? ws.userAuth.username : (ws.deviceAuth ? 'Device' : 'Guest')})`);
 
       ws.on('pong', () => {
         ws.isAlive = true;
@@ -172,7 +198,26 @@ class WebSocketService {
   }
 
   async handlePublish(topic, payload, senderWs) {
-    // console.log(`📢 [WS Publish] ${topic} =>`, typeof payload === 'object' ? JSON.stringify(payload) : payload);
+    // Verifikasi otorisasi jika request publish berasal dari WebSocket client eksternal
+    const isCommandTopic = topic.endsWith('/command');
+    if (isCommandTopic && senderWs && !senderWs.userAuth) {
+      console.warn(`⛔ [WS] Publish ditolak pada ${topic}: Klien tidak memiliki otentikasi petugas`);
+      this.sendToClient(senderWs, {
+        type: 'error',
+        message: 'Akses ditolak: Perintah kendali aktuator memerlukan login petugas',
+      });
+      return;
+    }
+
+    const isTelemetryTopic = topic.includes('/telemetry') || topic.match(/^ews\/[^/]+\/[a-z_]+$/i);
+    if (isTelemetryTopic && senderWs && !senderWs.deviceAuth && !senderWs.userAuth) {
+      console.warn(`⛔ [WS] Publish telemetri ditolak pada ${topic}: Klien tidak memiliki otentikasi perangkat/petugas`);
+      this.sendToClient(senderWs, {
+        type: 'error',
+        message: 'Akses ditolak: Penerbitan telemetri memerlukan Device Key atau otentikasi valid',
+      });
+      return;
+    }
 
     let processedPayload = payload;
 

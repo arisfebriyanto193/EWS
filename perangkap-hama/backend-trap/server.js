@@ -6,6 +6,7 @@ try {
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const path = require('path');
 require('dotenv').config();
 
@@ -28,6 +29,10 @@ const defaultOrigins = [
   'http://localhost:5173',
 ];
 const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
+
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 
 app.use(
   cors({
@@ -66,10 +71,10 @@ app.use('/api', apiRoutes);
 // Error Handling Middleware
 app.use((err, req, res, next) => {
   console.error('Unhandled Server Error:', err.message);
-  res.status(500).json({
+  res.status(err.status || 500).json({
     success: false,
     message: 'Internal Server Error',
-    error: err.message,
+    error: process.env.NODE_ENV === 'production' ? undefined : err.message,
   });
 });
 

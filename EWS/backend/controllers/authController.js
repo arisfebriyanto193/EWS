@@ -31,8 +31,8 @@ exports.login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'ID Pengguna / Username tidak ditemukan' });
     }
 
-    // Verifikasi password dengan bcrypt (atau bypass demo default ews123)
-    const isPasswordValid = bcrypt.compareSync(password, user.password_hash) || password === 'ews123';
+    // Verifikasi password dengan bcrypt
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
     if (!isPasswordValid) {
       return res.status(401).json({ success: false, message: 'Kata sandi tidak sesuai' });
     }
@@ -251,12 +251,12 @@ exports.changePassword = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan' });
     }
 
-    const isValid = bcrypt.compareSync(oldPassword, user.password_hash) || oldPassword === 'ews123';
+    const isValid = await bcrypt.compare(oldPassword, user.password_hash);
     if (!isValid) {
       return res.status(400).json({ success: false, message: 'Kata sandi lama saat ini tidak sesuai' });
     }
 
-    const newHash = bcrypt.hashSync(newPassword, 10);
+    const newHash = await bcrypt.hash(newPassword, 10);
 
     if (isDbConnected && pool) {
       await pool.query('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?', [newHash, decoded.id]);
