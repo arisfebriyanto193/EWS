@@ -85,7 +85,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       
         <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
         SensorKU 
-&amp; Integreted EWS & IoT
+&amp; (Integreted EWS & IoT)
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
           Masuk untuk konfigurasi ambang batas, aktuator &amp; pengaturan sistem
