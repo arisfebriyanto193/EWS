@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { TelegramConfigModal } from './TelegramConfigModal';
 import { TelkomselConfigModal } from './TelkomselConfigModal';
+import { DownloadStorageModal } from './DownloadStorageModal';
 
 interface OverviewAllEWSProps {
   ewsNodes: EWSNode[];
@@ -52,6 +53,7 @@ export const OverviewAllEWS: React.FC<OverviewAllEWSProps> = ({
 }) => {
   const [selectedTelegramEws, setSelectedTelegramEws] = useState<EWSNode | null>(null);
   const [selectedTelkomselEws, setSelectedTelkomselEws] = useState<EWSNode | null>(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'aman' | 'siaga' | 'bahaya'>('all');
@@ -220,15 +222,15 @@ export const OverviewAllEWS: React.FC<OverviewAllEWSProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href="/api/logs/export/csv"
-              download
+            <button
+              type="button"
+              onClick={() => setIsExportModalOpen(true)}
               className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-              title="Ekspor seluruh rekaman telemetri sensor semua stasiun (.CSV)"
+              title="Ekspor rekaman telemetri sensor dengan pilihan tanggal custom (.CSV)"
             >
               <Download className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Ekspor Semua CSV</span>
-            </a>
+              <span>Ekspor CSV</span>
+            </button>
 
             <button
               type="button"
@@ -689,6 +691,14 @@ export const OverviewAllEWS: React.FC<OverviewAllEWSProps> = ({
           }}
         />
       )}
+
+      {/* Export / Download CSV Modal with Custom Date Range */}
+      <DownloadStorageModal
+        ews={null}
+        ewsNodes={ewsNodes}
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+      />
     </div>
   );
 };

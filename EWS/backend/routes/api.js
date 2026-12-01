@@ -68,6 +68,7 @@ router.post('/alarms/:id/resolve', verifyAuth, alarmController.resolveAlarm);
 // 5. Sensor Telemetry Logs & CSV Export
 router.get('/logs/sensor', logController.getSensorLogs);
 router.get('/logs/traps', logController.getTrapLogs);
+router.get('/logs/export/summary', logController.getSensorExportSummary);
 router.get('/logs/export/csv', logController.exportSensorCsv);
 
 // 6. HTTP Webhook Ingestion Fallback (untuk ESP32 jika menggunakan HTTP POST)

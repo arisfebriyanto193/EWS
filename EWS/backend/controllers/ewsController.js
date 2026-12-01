@@ -1321,7 +1321,10 @@ exports.downloadDeviceStorage = async (req, res) => {
     }
 
     // Fallback: Jika ESP32 tidak dapat diakses langsung via IP, unduh dari database server
-    return res.redirect(`/api/logs/export/csv?ewsId=${id}`);
+    const fallbackParams = new URLSearchParams({ ewsId: id });
+    if (req.query.startDate) fallbackParams.set('startDate', String(req.query.startDate));
+    if (req.query.endDate) fallbackParams.set('endDate', String(req.query.endDate));
+    return res.redirect(`/api/logs/export/csv?${fallbackParams.toString()}`);
   } catch (error) {
     console.error('Error in downloadDeviceStorage:', error);
     return res.status(500).json({ success: false, message: error.message });

@@ -1,7 +1,35 @@
 const db = require('../database/db');
 const TelemetryService = require('../services/telemetryService');
 const wsService = require('../services/websocketService');
-const { formatWib } = require('../utils/dateUtils');
+const { formatWib, formatWibIsoDate, parseDateRange } = require('../utils/dateUtils');
+
+/**
+ * Helper bersama untuk menyusun klausa WHERE filter ewsId dan rentang tanggal WIB.
+ */
+function buildSensorLogWhereClause({ ewsId, startDate, endDate }) {
+  const { start, end, error } = parseDateRange(startDate, endDate);
+  if (error) {
+    return { error };
+  }
+
+  let whereSql = 'WHERE 1=1';
+  const params = [];
+
+  if (ewsId && String(ewsId).trim() !== '' && String(ewsId).toLowerCase() !== 'all') {
+    whereSql += ' AND ews_id = ?';
+    params.push(String(ewsId).trim());
+  }
+  if (start) {
+    whereSql += ' AND created_at >= ?';
+    params.push(start);
+  }
+  if (end) {
+    whereSql += ' AND created_at <= ?';
+    params.push(end);
+  }
+
+  return { whereSql, params, start, end };
+}
 
 exports.getSensorLogs = async (req, res) => {
   try {
@@ -13,28 +41,17 @@ exports.getSensorLogs = async (req, res) => {
       return res.status(503).json({ success: false, message: 'Database belum terhubung' });
     }
 
-    let sql = 'SELECT * FROM ews_sensor_logs WHERE 1=1';
-    const params = [];
-
-    if (ewsId) {
-      sql += ' AND ews_id = ?';
-      params.push(ewsId);
-    }
-    if (startDate) {
-      sql += ' AND created_at >= ?';
-      params.push(startDate);
-    }
-    if (endDate) {
-      sql += ' AND created_at <= ?';
-      params.push(endDate);
+    const filter = buildSensorLogWhereClause({ ewsId, startDate, endDate });
+    if (filter.error) {
+      return res.status(400).json({ success: false, message: filter.error });
     }
 
-    const parsedLimit = parseInt(limit, 10);
-    const parsedPage = parseInt(page, 10);
+    const parsedLimit = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 5000);
+    const parsedPage = Math.max(parseInt(page, 10) || 1, 1);
     const offset = (parsedPage - 1) * parsedLimit;
 
-    sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
-    params.push(parsedLimit, offset);
+    const sql = `SELECT * FROM ews_sensor_logs ${filter.whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`;
+    const params = [...filter.params, parsedLimit, offset];
 
     const [rows] = await pool.query(sql, params);
 
@@ -80,32 +97,70 @@ exports.getTrapLogs = async (req, res) => {
   }
 };
 
+exports.getSensorExportSummary = async (req, res) => {
+  try {
+    const { ewsId, startDate, endDate } = req.query;
+    const pool = db.getPool();
+    const isDbConnected = db.getIsConnected();
+
+    if (!isDbConnected || !pool) {
+      return res.status(503).json({ success: false, message: 'Database belum terhubung' });
+    }
+
+    const filter = buildSensorLogWhereClause({ ewsId, startDate, endDate });
+    if (filter.error) {
+      return res.status(400).json({ success: false, message: filter.error });
+    }
+
+    const [countRows] = await pool.query(
+      `SELECT COUNT(*) AS total FROM ews_sensor_logs ${filter.whereSql}`,
+      filter.params
+    );
+
+    const stationFilter = buildSensorLogWhereClause({ ewsId });
+    const [rangeRows] = await pool.query(
+      `SELECT MIN(created_at) AS min_date, MAX(created_at) AS max_date FROM ews_sensor_logs ${stationFilter.whereSql}`,
+      stationFilter.params
+    );
+
+    const minDate = rangeRows[0]?.min_date || null;
+    const maxDate = rangeRows[0]?.max_date || null;
+
+    return res.json({
+      success: true,
+      count: Number(countRows[0]?.total || 0),
+      earliestDate: minDate ? formatWibIsoDate(minDate) : null,
+      latestDate: maxDate ? formatWibIsoDate(maxDate) : null,
+      earliestWib: minDate ? formatWib(minDate, false) : null,
+      latestWib: maxDate ? formatWib(maxDate, false) : null,
+    });
+  } catch (error) {
+    console.error('Error querying export summary:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.exportSensorCsv = async (req, res) => {
   try {
     const { ewsId, startDate, endDate } = req.query;
     const pool = db.getPool();
+    const isDbConnected = db.getIsConnected();
 
-    let sql = 'SELECT * FROM ews_sensor_logs WHERE 1=1';
-    const params = [];
-
-    if (ewsId) {
-      sql += ' AND ews_id = ?';
-      params.push(ewsId);
-    }
-    if (startDate) {
-      sql += ' AND created_at >= ?';
-      params.push(startDate);
-    }
-    if (endDate) {
-      sql += ' AND created_at <= ?';
-      params.push(endDate);
+    if (!isDbConnected || !pool) {
+      return res.status(503).json({ success: false, message: 'Database belum terhubung' });
     }
 
-    sql += ' ORDER BY created_at ASC LIMIT 1000';
-    const [rows] = await pool.query(sql, params);
+    const filter = buildSensorLogWhereClause({ ewsId, startDate, endDate });
+    if (filter.error) {
+      return res.status(400).json({ success: false, message: filter.error });
+    }
+
+    const MAX_EXPORT_ROWS = 100000;
+    const sql = `SELECT * FROM ews_sensor_logs ${filter.whereSql} ORDER BY created_at ASC LIMIT ?`;
+    const [rows] = await pool.query(sql, [...filter.params, MAX_EXPORT_ROWS]);
 
     // Generate CSV Header (Waktu WIB: DD-MM-YYYY HH:mm:ss WIB)
-    let csv = 'ID,Titik EWS,Waktu (WIB),Pitch (°),Roll (°),Kelembapan (%),Suhu (°C),Curah Hujan (mm/h),Akumulasi Hujan (mm),Getaran (g),Tegangan Aki (V),Arus Aki (mA),Arus Solar (mA),GSM RSSI (dBm),Status GSM\n';
+    let csv = '\uFEFFID,Titik EWS,Waktu (WIB),Pitch (°),Roll (°),Kelembapan (%),Suhu (°C),Curah Hujan (mm/h),Akumulasi Hujan (mm),Getaran (g),Tegangan Aki (V),Arus Aki (mA),Arus Solar (mA),GSM RSSI (dBm),Status GSM\n';
 
     rows.forEach((r) => {
       const line = [
@@ -128,8 +183,19 @@ exports.exportSensorCsv = async (req, res) => {
       csv += line + '\n';
     });
 
-    const filename = `telemetri_${ewsId || 'all'}_${Date.now()}.csv`;
-    res.setHeader('Content-Type', 'text/csv');
+    const sanitizeToken = (val) => String(val).replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeEws = ewsId && String(ewsId).toLowerCase() !== 'all' ? sanitizeToken(ewsId) : 'all';
+    let rangeTag = '';
+    if (startDate || endDate) {
+      const startPart = startDate ? sanitizeToken(startDate) : 'awal';
+      const endPart = endDate ? sanitizeToken(endDate) : 'sekarang';
+      rangeTag = `_${startPart}_sd_${endPart}`;
+    } else {
+      rangeTag = `_${Date.now()}`;
+    }
+
+    const filename = `telemetri_${safeEws}${rangeTag}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     return res.status(200).send(csv);
   } catch (error) {

@@ -427,14 +427,63 @@ export const api = {
   },
 
   // 6. Download Storage & Telemetry CSV
-  getDownloadStorageUrl(id: string, source: 'sd' | 'internal' | 'auto' = 'auto'): string {
-    const q = source && source !== 'auto' ? `?source=${source}` : '';
-    return `${API_BASE}/ews/${id}/download-storage${q}`;
+  getDownloadStorageUrl(
+    id: string,
+    source: 'sd' | 'internal' | 'auto' = 'auto',
+    options?: { startDate?: string; endDate?: string }
+  ): string {
+    const q = new URLSearchParams();
+    if (source && source !== 'auto') q.set('source', source);
+    if (options?.startDate) q.set('startDate', options.startDate);
+    if (options?.endDate) q.set('endDate', options.endDate);
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('ews_token');
+      if (token) q.set('token', token);
+    }
+    const qs = q.toString();
+    return `${API_BASE}/ews/${id}/download-storage${qs ? `?${qs}` : ''}`;
   },
 
-  getExportCsvUrl(ewsId?: string): string {
-    const q = ewsId ? `?ewsId=${encodeURIComponent(ewsId)}` : '';
-    return `${API_BASE}/logs/export/csv${q}`;
+  getExportCsvUrl(
+    ewsId?: string,
+    options?: { startDate?: string; endDate?: string }
+  ): string {
+    const q = new URLSearchParams();
+    if (ewsId && ewsId !== 'all') q.set('ewsId', ewsId);
+    if (options?.startDate) q.set('startDate', options.startDate);
+    if (options?.endDate) q.set('endDate', options.endDate);
+    const qs = q.toString();
+    return `${API_BASE}/logs/export/csv${qs ? `?${qs}` : ''}`;
+  },
+
+  async getExportSummary(options?: {
+    ewsId?: string;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    success: boolean;
+    count: number;
+    earliestDate: string | null;
+    latestDate: string | null;
+    earliestWib: string | null;
+    latestWib: string | null;
+  }> {
+    const q = new URLSearchParams();
+    if (options?.ewsId && options.ewsId !== 'all') q.set('ewsId', options.ewsId);
+    if (options?.startDate) q.set('startDate', options.startDate);
+    if (options?.endDate) q.set('endDate', options.endDate);
+    const qs = q.toString();
+    const res = await fetch(`${API_BASE}/logs/export/summary${qs ? `?${qs}` : ''}`);
+    const data = await parseJsonResponse<{
+      success: boolean;
+      count: number;
+      earliestDate: string | null;
+      latestDate: string | null;
+      earliestWib: string | null;
+      latestWib: string | null;
+      message?: string;
+    }>(res, 'Gagal memuat ringkasan data ekspor');
+    return data;
   },
 };
 
