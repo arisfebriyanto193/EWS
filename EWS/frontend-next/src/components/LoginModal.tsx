@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { api } from '../services/api';
 import { UserAccount } from '../types';
 import { useTheme } from '../context/ThemeContext';
-import { Lock, User, Eye, EyeOff, Loader2, ShieldAlert, GraduationCap, X, Moon, Sun, ArrowLeft } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, Loader2, ShieldAlert, X, Moon, Sun, ArrowLeft } from 'lucide-react';
 
 interface LoginModalProps {
   onLogin?: (user: UserAccount, token: string) => void;
@@ -75,14 +75,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
       {/* Header */}
       <div className="text-center mb-5">
-        <div className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/60 shadow-xs mb-3">
-          <GraduationCap className="w-5 h-5" />
+        <div className="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xs mb-3">
+          <img
+            src="/logo.png"
+            alt="Logo SensorKU"
+            className="h-9 sm:h-10 w-auto max-w-[240px] object-contain"
+          />
         </div>
-        <div className="inline-block px-2.5 py-0.5 mb-1.5 rounded-full bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60 text-[11px] font-semibold tracking-wide uppercase">
-          Laboratorium Instrumentasi &amp; Geoteknik
-        </div>
+      
         <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-          Otorisasi &amp; Akses Petugas
+        SensorKU 
+&amp; Integreted EWS & IoT
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
           Masuk untuk konfigurasi ambang batas, aktuator &amp; pengaturan sistem
