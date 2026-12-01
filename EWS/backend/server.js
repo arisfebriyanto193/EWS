@@ -14,6 +14,7 @@ const db = require('./database/db');
 const wsService = require('./services/websocketService');
 const deviceWatchdog = require('./services/deviceWatchdogService');
 const telkomselService = require('./services/telkomselService');
+const dailyRestartService = require('./services/dailyRestartService');
 const apiRoutes = require('./routes/api');
 
 const app = express();
@@ -95,6 +96,9 @@ async function startServer() {
 
   // 3. Mulai Sinkronisasi Otomatis Kuota Telkomsel & Token Rolling Keep-Alive (Setiap 6 Jam)
   telkomselService.startPeriodicSync(6);
+
+  // 4. Mulai Scheduler Restart Harian ESP32 setiap 00:00 WIB (Pergantian Hari)
+  dailyRestartService.start();
 
   // 4. Inisialisasi WebSocket Server (Pasang ke HTTP Server pada path /ws atau port terpisah jika diatur)
   if (WS_PORT && WS_PORT !== PORT) {

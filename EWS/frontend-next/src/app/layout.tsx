@@ -16,8 +16,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Integrated EWS & IoT Pest Trap Monitoring",
-  description: "Early Warning System and Smart Pest Trap Telemetry Monitoring Platform",
+  title: "SensorKU (Integrated EWS & IoT)",
+  description: "Early Warning System  Telemetry Monitoring Platform",
 };
 
 export default function RootLayout({

@@ -100,14 +100,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                  EWS GEOTEKNIK
+                 SensorKU
                 </h1>
-                <span className="text-[9px] px-1.5 py-0.2 rounded font-mono font-semibold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/50">
-                  LAB
-                </span>
+                
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Pusat Mitigasi &amp; Telemetri
+                integreted EWS & IoT
               </span>
             </div>
           </div>
