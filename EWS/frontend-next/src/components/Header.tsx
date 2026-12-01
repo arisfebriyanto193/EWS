@@ -15,6 +15,7 @@ import {
   GraduationCap,
   AlertTriangle,
   LogIn,
+  Wrench,
 } from 'lucide-react';
 import { TriggerCauseModal } from './TriggerCauseModal';
 
@@ -55,6 +56,10 @@ export const Header: React.FC<HeaderProps> = ({
     title = 'Riwayat Insiden & Log Mitigasi';
     Icon = Activity;
     subtitle = 'Catatan ambang batas sensor, aktivasi sirine, dan tindakan operator';
+  } else if (activeTab === 'troubleshoot') {
+    title = 'Troubleshoot & Perawatan EWS';
+    Icon = Wrench;
+    subtitle = 'Diagnostik sensor real-time, cek tegangan aki 12V, kode anomali A1–A8 & pinout PCB';
   } else if (activeTab === 'account-settings') {
     title = 'Konfigurasi Akun & Otoritas';
     Icon = User;

@@ -56,6 +56,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     activeTab = 'pest-traps';
   } else if (pathname === '/alarms' || pathname === '/alarm') {
     activeTab = 'alarm-history';
+  } else if (pathname === '/troubleshoot') {
+    activeTab = 'troubleshoot';
   } else if (pathname === '/settings') {
     activeTab = 'account-settings';
   } else if (pathname.startsWith('/ews/')) {
@@ -73,6 +75,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       router.push('/trap');
     } else if (tab === 'alarm-history') {
       router.push('/alarms');
+    } else if (tab === 'troubleshoot') {
+      router.push('/troubleshoot');
     } else if (tab === 'account-settings') {
       router.push('/settings');
     } else if (tab.startsWith('EWS-')) {

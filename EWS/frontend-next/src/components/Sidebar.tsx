@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Bug,
   GraduationCap,
+  Wrench,
 } from 'lucide-react';
 import { formatWIB } from '../utils/date';
 
@@ -210,6 +211,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {pendingAlarmCount}
                 </span>
               )}
+            </button>
+
+            {/* Troubleshoot & Perawatan EWS */}
+            <button
+              onClick={() => handleNavClick('troubleshoot')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                activeTab === 'troubleshoot'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-blue-600 dark:hover:text-blue-400'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Wrench
+                  className={`w-4 h-4 ${
+                    activeTab === 'troubleshoot'
+                      ? 'text-white'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                />
+                <span>Troubleshoot &amp; Perawatan</span>
+              </div>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                  activeTab === 'troubleshoot'
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                SOP
+              </span>
             </button>
 
             {/* Perangkap Hama IoT */}
