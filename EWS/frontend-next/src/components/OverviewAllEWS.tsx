@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useMemo } from 'react';
-import { EWSNode, UserAccount } from '../types';
+import { EWSNode, EWSStatus, UserAccount } from '../types';
 import {
   Radio,
   CheckCircle,
@@ -39,6 +39,21 @@ interface OverviewAllEWSProps {
   onOpenTelkomselConfig?: (ews: EWSNode) => void;
   onOpenEditConfig?: (ews: EWSNode) => void;
 }
+
+const RED_BADGE_CLASSES =
+  'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800';
+const AMBER_BADGE_CLASSES =
+  'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+
+const STATUS_BADGE_CLASSES: Record<EWSStatus, string> = {
+  bahaya: RED_BADGE_CLASSES,
+  offline: RED_BADGE_CLASSES,
+  siaga: AMBER_BADGE_CLASSES,
+  gangguan_sensor: AMBER_BADGE_CLASSES,
+  baterai_lemah:
+    'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-800',
+  aman: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+};
 
 export const OverviewAllEWS: React.FC<OverviewAllEWSProps> = ({
   ewsNodes,
@@ -348,11 +363,8 @@ export const OverviewAllEWS: React.FC<OverviewAllEWSProps> = ({
               const isBahaya = ews.status === 'bahaya';
               const isSiaga = ews.status === 'siaga';
 
-              const statusBadgeClasses = isBahaya
-                ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800'
-                : isSiaga
-                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
+              const statusBadgeClasses =
+                STATUS_BADGE_CLASSES[ews.status] ?? STATUS_BADGE_CLASSES.aman;
 
               const cardBorder = isBahaya
                 ? 'border-red-300 dark:border-red-900/60'
